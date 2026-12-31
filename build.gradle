@@ -1,0 +1,44 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.17.21'
+}
+
+group = 'com.bigbangcraft'
+version = '0.1.0-dev'
+repositories { mavenCentral() }
+java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+
+def pack = file(findProperty('packMods') ?: System.getenv('BBM_MODS') ?: 'libs')
+def mods = ['Cobblemon-fabric-1.8.4+1.21.1','architectury-13.0.12-fabric',
+            'ftb-library-fabric-2101.1.41','ftb-teams-fabric-2101.1.12',
+            'ftb-chunks-fabric-2101.1.25'].collect { new File(pack,it+'.jar') }
+mods.each { if (!it.isFile()) throw new GradleException("Defina BBM_MODS. Dependência ausente: $it") }
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.1'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.20.1'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.19+1.21.1'
+    modImplementation 'net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0'
+    modImplementation files(mods)
+    implementation include('com.electronwill.night-config:core:3.8.3')
+    implementation include('com.electronwill.night-config:toml:3.8.3')
+    testImplementation platform('org.junit:junit-bom:5.13.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+tasks.withType(JavaCompile).configureEach { options.release = 21; options.encoding = 'UTF-8' }
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+test { useJUnitPlatform(); testLogging { events 'failed', 'skipped' } }
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand version:project.version }
+}
+tasks.register('paths') {
+    doLast {
+        file('local').mkdirs()
+        file('local/cp').text = sourceSets.main.compileClasspath.asPath
+    }
+}
