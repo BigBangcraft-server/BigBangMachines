@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"bigbangmachines:block/compressor","y":0},"facing=east":{"model":"bigbangmachines:block/compressor","y":90},"facing=south":{"model":"bigbangmachines:block/compressor","y":180},"facing=west":{"model":"bigbangmachines:block/compressor","y":270}}}

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"redstone","pattern":["ABA","CXC","ADA"],"key":{"A":{"item":"bigbangmachines:alloy"},"B":{"item":"bigbangmachines:circuit"},"C":{"item":"bigbangmachines:copper_plate"},"D":{"item":"bigbangmachines:rotor"},"X":{"item":"minecraft:heavy_weighted_pressure_plate"}},"result":{"id":"bigbangmachines:compressor","count":1}}

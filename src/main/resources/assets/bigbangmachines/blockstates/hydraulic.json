@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"bigbangmachines:block/hydraulic","y":0},"facing=east":{"model":"bigbangmachines:block/hydraulic","y":90},"facing=south":{"model":"bigbangmachines:block/hydraulic","y":180},"facing=west":{"model":"bigbangmachines:block/hydraulic","y":270}}}

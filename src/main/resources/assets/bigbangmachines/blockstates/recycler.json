@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"bigbangmachines:block/recycler","y":0},"facing=east":{"model":"bigbangmachines:block/recycler","y":90},"facing=south":{"model":"bigbangmachines:block/recycler","y":180},"facing=west":{"model":"bigbangmachines:block/recycler","y":270}}}
