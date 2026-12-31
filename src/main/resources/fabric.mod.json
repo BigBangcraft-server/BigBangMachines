@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "bigbangmachines",
+  "name": "BigBangMachines",
+  "version": "${version}",
+  "environment": "*",
+  "authors": ["BigBangCraft"],
+  "description": "Indústria para treinadores do BigMonCraft",
+  "entrypoints": {
+    "main": ["com.bigbangcraft.machines.Machines"],
+    "client": ["com.bigbangcraft.machines.FactoryClient"]
+  },
+  "depends": {
+    "minecraft": "1.21.1", "java": ">=21", "fabricloader": ">=0.19.5",
+    "fabric-api": "*", "fabric-language-kotlin": "*", "cobblemon": "1.8.4",
+    "ftbchunks": ">=2101.1.25", "ftbteams": ">=2101.1.12"
+  }
+}

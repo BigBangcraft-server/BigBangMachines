@@ -1,0 +1,172 @@
+# BigBangMachines 0.1 • Configuração do servidor
+# Cada seção machines aceita types, tier, seconds e power (unidades por tick).
+# seconds prevalece sobre tier. Os combustíveis usam "item,quantidade,ticks,potência em %".
+[stamina]
+light = 28800
+normal = 14400
+heavy = 7200
+
+[bonus]
+level = 35
+friendship = 25
+iv = 20
+max = 100
+abilities = ["flamebody=15","static=15","chlorophyll=15","torrent=15","technician=15","pickup=10"]
+
+[network]
+# Limites por rede conectada e orçamento de trabalho por mundo
+period = 10
+max_nodes = 192
+max_machines = 64
+budget = 4096
+range = 48
+items = 8
+water = 1000
+power = 4096
+
+[water]
+pump = 1000
+irrigation = 100
+tank = 64000
+
+[energy]
+buffer = 16000
+battery = 256000
+
+[food]
+items = ["cobblemon:oran_berry=10","cobblemon:sitrus_berry=25","cobblemon:pecha_berry=10","cobblemon:leppa_berry=10","cobblemon:cheri_berry=10","bigbangmachines:feed=25","bigbangmachines:rich_feed=50","bigbangmachines:premium_feed=100"]
+
+[recipes]
+metals = ["iron","gold","copper"]
+# Exemplo de tempo por tipo de máquina
+# crusher_ticks = 90
+
+[machines.electric]
+types = ["electric"]
+tier = "normal"
+power = 40
+fuels = ["redstone,1,400,100","bigbangmachines:refined_redstone,1,1920,125"]
+
+[machines.thermal]
+types = ["fire"]
+tier = "heavy"
+power = 120
+fuels = ["coal,1,1600,100","charcoal,1,1600,100","oak_log,1,300,100","bigbangmachines:carbon_briquette,1,7680,125"]
+
+[machines.hydraulic]
+types = ["water"]
+tier = "heavy"
+power = 60
+fuels = ["water,1000,200,100","bigbangmachines:pressurized_water,1,960,125"]
+
+[machines.wind]
+types = ["flying"]
+tier = "light"
+power = 80
+fuels = ["bigbangmachines:seed_oil,1,800,100","bigbangmachines:lubricant,1,3840,125"]
+
+[machines.bio]
+types = ["grass"]
+tier = "normal"
+power = 100
+fuels = ["wheat,1,240,100","kelp,1,120,100","wheat_seeds,1,60,100","carrot,1,160,100","potato,1,160,100","bigbangmachines:biomass,1,1152,125"]
+
+[machines.pump]
+types = ["water"]
+tier = "light"
+power = 10
+
+[machines.crusher]
+types = ["rock"]
+tier = "heavy"
+power = 24
+
+[machines.furnace]
+types = ["fire"]
+tier = "normal"
+power = 16
+
+[machines.press]
+types = ["fighting"]
+tier = "heavy"
+power = 32
+
+[machines.purifier]
+types = ["water"]
+tier = "normal"
+power = 16
+
+[machines.assembler]
+types = ["steel"]
+tier = "normal"
+power = 20
+
+[machines.compactor]
+types = ["ground"]
+tier = "heavy"
+power = 30
+
+[machines.compressor]
+types = ["fighting"]
+tier = "heavy"
+power = 32
+
+[machines.refinery]
+types = ["poison"]
+tier = "normal"
+power = 24
+
+[machines.greenhouse]
+types = ["grass"]
+tier = "light"
+power = 8
+
+[machines.orchard]
+types = ["grass"]
+tier = "light"
+power = 12
+
+[machines.extractor]
+types = ["bug"]
+tier = "normal"
+power = 16
+
+[machines.irrigator]
+types = ["water"]
+tier = "light"
+power = 6
+
+[machines.composter]
+types = ["poison"]
+tier = "light"
+power = 8
+
+[machines.molder]
+types = ["fighting"]
+tier = "normal"
+power = 18
+
+[machines.ball_assembler]
+types = ["steel"]
+tier = "normal"
+power = 20
+
+[machines.lab]
+types = ["poison"]
+tier = "normal"
+power = 25
+
+[machines.synthesizer]
+types = ["psychic"]
+tier = "normal"
+power = 36
+
+[machines.recycler]
+types = ["steel"]
+tier = "normal"
+power = 16
+
+[machines.controller]
+types = ["psychic", "normal"]
+tier = "light"
+power = 0

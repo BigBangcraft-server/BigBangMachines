@@ -42,3 +42,19 @@ tasks.register('paths') {
         file('local/cp').text = sourceSets.main.compileClasspath.asPath
     }
 }
+
+if (project.hasProperty('qaDir')) {
+    def lab = file(findProperty('qaDir'))
+    sourceSets.main.java.srcDir 'src/qa/java'
+    processResources {
+        inputs.property('withTests',true)
+        doLast {
+            def f = file("${destinationDir}/fabric.mod.json")
+            def meta = new groovy.json.JsonSlurper().parse(f)
+            meta.entrypoints['fabric-gametest']=['com.bigbangcraft.machines.FactoryTests']
+            f.text = groovy.json.JsonOutput.toJson(meta)
+        }
+    }
+    remapJar { archiveClassifier = 'qa' }
+    jar { archiveClassifier = 'qa-dev' }
+}
