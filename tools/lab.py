@@ -34,7 +34,7 @@ def prepare():
     for name in ['fabric-api-0.', 'fabric-language-kotlin-', 'Cobblemon-fabric-', 'ftb-teams-', 'ftb-chunks-', 'ftb-library-', 'architectury-']:
         target, = pack.glob(name+'*.jar')
         shutil.copy2(target,mods)
-    jar, = (root/'build/libs').glob('*-qa.jar')
+    jar, = lab.glob('*-qa.jar')
     shutil.copy2(jar,mods)
     cache=Path.home()/'.gradle/caches'
     api=cache/'modules-2/files-2.1/net.fabricmc.fabric-api/fabric-gametest-api-v1/2.0.6+6fc22b9919'
@@ -76,6 +76,11 @@ try:
                     os.killpg(child.pid, signal.SIGTERM)
                     child.wait(timeout=30)
         if status or mode=="client" and not (lab/"first.ok").is_file():break
+    if mode=='gametest' and (lab/'report.xml').is_file():
+        import xml.etree.ElementTree as ET
+        tests=ET.parse(lab/'report.xml').findall('.//testcase')
+        if not tests or any(t.find('failure') is not None or t.find('error') is not None for t in tests):
+            status=status or 1
     if mode=='gametest' and not (lab/'report.xml').is_file():
         print('Relatório de GameTest ausente')
         status=status or 1
@@ -83,7 +88,7 @@ try:
         status=status or 1
     sys.exit(status)
 finally:
-    for sub in ['logs','crash-reports','screenshots','report.xml']:
+    for sub in ['logs','crash-reports','screenshots','report.xml','RECEITAS.md']:
         src = lab/sub
         if src.is_symlink():
             continue

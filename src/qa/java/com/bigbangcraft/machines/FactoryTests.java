@@ -53,6 +53,7 @@ public class FactoryTests implements FabricGameTest {
     n.inventory.setItem(6, new ItemStack(Parts.part("speed_module")));
     var s = Shipments.of(n.world());
     var it = s.pack(n);
+    h.assertTrue(s.pack(n).isEmpty(), "Segunda embalagem bloqueada");
     h.setBlock(1, 2, 1, Blocks.AIR);
     var b = add(h, CRUSHER, 1, 1);
     h.assertTrue(
@@ -443,5 +444,96 @@ public class FactoryTests implements FabricGameTest {
     System.out.println("BBM QA 64 nodes x 200 cycles ns=" + (System.nanoTime() - start));
     h.assertTrue(nodes.stream().allMatch(n -> n.energy == 0), "Energia fantasma");
     h.succeed();
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE, batch = "recipes", timeoutTicks = 180)
+  public void recipes(GameTestHelper h) {
+    var p = h.makeMockServerPlayerInLevel();
+    var workers =
+        Map.ofEntries(
+            Map.entry("rock", "geodude"),
+            Map.entry("water", "squirtle"),
+            Map.entry("fire", "charmander"),
+            Map.entry("fighting", "machop"),
+            Map.entry("steel", "magnemite"),
+            Map.entry("ground", "diglett"),
+            Map.entry("grass", "bulbasaur"),
+            Map.entry("poison", "ekans"),
+            Map.entry("bug", "caterpie"),
+            Map.entry("psychic", "abra"));
+    int tested = 0;
+    for (Kind k : Kind.values()) {
+      if (!k.processor()) continue;
+      var n = add(h, k, 1, 1);
+      assign(h, p, n, workers.get(k.types.getFirst()));
+      var list = Rules.current.book.table.get(k);
+      for (int i = 0; i < list.size(); i++) {
+        var r = list.get(i);
+        n.inventory.clearContent();
+        n.selected = i;
+        n.water = r.water();
+        n.elapsed = 0;
+        int slot = 0;
+        for (var e : r.inputs().entrySet())
+          n.inventory.setItem(slot++, new ItemStack(e.getKey(), e.getValue()));
+        for (int t = 0; t <= r.ticks() && n.stack(4).isEmpty(); t += Rules.current.period) {
+          n.energy = 16000;
+          var op = new Operations(n);
+          op.prepare();
+          op.process();
+        }
+        h.assertTrue(
+            n.stack(4).is(r.output()) && n.stack(4).getCount() == r.count() && n.water == 0,
+            k.id + " -> " + r.key());
+        for (int a = 0; a < 4; a++) h.assertTrue(n.stack(a).isEmpty(), "Sobra " + r.key());
+        tested++;
+      }
+      Workers.instance.release(n);
+      h.setBlock(1, 2, 1, Blocks.AIR);
+    }
+    System.out.println("BBM QA recipes=" + tested);
+    h.succeed();
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE)
+  public void withdrawalByVisitor(GameTestHelper h) {
+    var a = h.makeMockServerPlayerInLevel();
+    var visitor = h.makeMockServerPlayerInLevel();
+    var n = add(h, CRUSHER, 1, 1);
+    assign(h, a, n, "geodude");
+    var id = n.worker;
+    visitor.teleportTo(n.pos().getX() + .5, n.pos().getY() + 1, n.pos().getZ() + .5);
+    var menu = new ConsoleMenu(1, visitor.getInventory(), CRUSHER, n);
+    h.assertTrue(menu.clickMenuButton(visitor, 6), "Retirada pública");
+    var storage = Cobblemon.INSTANCE.getStorage();
+    h.assertTrue(
+        storage.getPC(a).get(id) != null && storage.getPC(visitor).get(id) == null,
+        "Somente o dono");
+    h.setBlock(1, 2, 1, Blocks.AIR);
+    h.assertTrue(!menu.stillValid(visitor), "Menu obsoleto bloqueado");
+    h.succeed();
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE)
+  public void closedLoop(GameTestHelper h) {
+    var p = h.makeMockServerPlayerInLevel();
+    var g = add(h, HYDRAULIC, 1, 1);
+    var pump = add(h, PUMP, 3, 1);
+    add(h, CABLE, 2, 1);
+    add(h, DUCT, 1, 2);
+    add(h, DUCT, 2, 2);
+    add(h, DUCT, 3, 2);
+    for (int x = 3; x <= 4; x++) for (int z = 1; z <= 2; z++) h.setBlock(x, 1, z, Blocks.WATER);
+    assign(h, p, g, "squirtle");
+    assign(h, p, pump, "squirtle");
+    g.water = 1000;
+    h.runAfterDelay(
+        85,
+        () -> {
+          h.assertTrue(
+              g.water >= 1000 && g.fuel > 0 && g.lastGenerated > 0,
+              "Bomba repõe a água do gerador");
+          h.succeed();
+        });
   }
 }

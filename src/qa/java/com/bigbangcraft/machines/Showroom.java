@@ -72,6 +72,12 @@ public final class Showroom implements ClientModInitializer {
     if (!Workers.instance.assign(g, p, 0)
         || !Workers.instance.assign(m, p, 1)
         || !Workers.instance.assign(c, p, 2)) throw new AssertionError("Operadores");
+    var packed = block(p, focus.east(5), CHEST);
+    packed.inventory.setItem(0, new ItemStack(Items.DIAMOND, 7));
+    var parcel = Shipments.of(p.serverLevel()).pack(packed);
+    p.getInventory().setItem(13, parcel);
+    p.getInventory().setItem(14, parcel.copy());
+    w.removeBlock(packed.pos(), false);
     p.getAbilities().flying = true;
     p.onUpdateAbilities();
     p.teleportTo(.5, 83, -0.5 + 7);
@@ -222,6 +228,13 @@ public final class Showroom implements ClientModInitializer {
               if (Cobblemon.INSTANCE.getStorage().getPC(p).get(j.id) == null
                   || Cobblemon.INSTANCE.getStorage().getParty(p).get(j.id) != null)
                 throw new AssertionError("Devolução após reinício");
+              var a = block(p, focus.east(5), CHEST);
+              var b = block(p, focus.east(6), CHEST);
+              var cargo = Shipments.of(p.serverLevel());
+              if (!cargo.restore(a, p.getInventory().getItem(13))
+                  || cargo.restore(b, p.getInventory().getItem(14))
+                  || a.stack(0).getCount() != 7
+                  || !b.inventory.isEmpty()) throw new AssertionError("Recibo após reinício");
               System.out.println("BBM QA RESTART OK");
               ready = true;
             });
