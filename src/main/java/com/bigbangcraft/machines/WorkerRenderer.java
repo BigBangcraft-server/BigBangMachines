@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 final class WorkerRenderer implements BlockEntityRenderer<Plant> {
   record Model(String spec, PokemonEntity entity) {}
 
-  final Map<Plant, Model> models = new WeakHashMap<>();
+  static final Map<Plant, Model> models = new WeakHashMap<>();
 
   public int getViewDistance() {
     return 28;

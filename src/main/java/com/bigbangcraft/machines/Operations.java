@@ -113,6 +113,7 @@ final class Operations {
     int duration = recipe != null ? recipe.ticks() : n.kind == PUMP ? 40 : 100;
     int left = Math.max(1, duration * 100 - n.elapsed);
     ticks = Math.min(ticks, Math.ceilDiv(left, speed));
+    ticks = Math.min(ticks, Math.max(1, n.capacity() / Rules.of(n.kind).power()));
     advance = Math.min(left, ticks * speed);
     cost = Math.max(1, ticks * Rules.of(n.kind).power() * (n.module("economy") ? 80 : 100) / 100);
   }

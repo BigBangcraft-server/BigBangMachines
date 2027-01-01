@@ -33,6 +33,17 @@ final class ConsoleScreen extends AbstractContainerScreen<ConsoleMenu> {
   public void render(GuiGraphics g, int x, int y, float f) {
     super.render(g, x, y, f);
     renderTooltip(g, x, y);
+    if (menu.kind.processor() && mx >= 12 && mx < 169 && my >= 98 && my < 112) {
+      List<Component> tip = new ArrayList<>();
+      if (!s(22).isEmpty()) {
+        tip.add(Component.literal(s(23) + " × " + item(s(22))));
+        for (int i = 25; i + 1 < menu.display.length; i += 2)
+          tip.add(Component.literal("• " + s(i) + " × " + item(s(i + 1))));
+        if (num(24) > 0) tip.add(Component.literal("• " + s(24) + " mB de água"));
+      }
+      tip.add(Component.literal("Clique para alternar a receita"));
+      g.renderComponentTooltip(font, tip, x, y);
+    }
   }
 
   @Override
@@ -96,8 +107,14 @@ final class ConsoleScreen extends AbstractContainerScreen<ConsoleMenu> {
     g.fill(180, 28, 293, 207, PANEL);
     if (menu.kind == Kind.CONTROLLER) control(g);
     else {
-      gauge(g, 12, 33, "Energia", num(3), num(4), AMBER);
-      gauge(g, 12, 50, "Água", num(5), num(6), 0xff54c3ef);
+      if (menu.kind.generator()) txt(g, "Geração • " + s(7) + " E / ciclo", 12, 34, 158, AMBER);
+      else if (menu.kind == Kind.TANK) gauge(g, 12, 33, "Água", num(5), num(6), 0xff54c3ef);
+      else if (menu.kind == Kind.BATTERY) gauge(g, 12, 33, "Energia", num(3), num(4), AMBER);
+      else txt(g, "Consumo • " + s(8) + " E / ciclo", 12, 34, 158, AMBER);
+      if (num(21) == 1) gauge(g, 12, 50, "Água", num(5), num(6), 0xff54c3ef);
+      else if (menu.kind.generator()) txt(g, "Combustível na entrada", 12, 52, 158, MUTE);
+      else if (menu.kind.worker()) gauge(g, 12, 50, "Progresso", num(11), num(20), MINT);
+      else txt(g, "Rede passiva", 12, 56, 158, MUTE);
       if (menu.kind.worker()) {
         for (int i = 0; i < 7; i++) {
           var slot = menu.slots.get(i);
@@ -152,7 +169,7 @@ final class ConsoleScreen extends AbstractContainerScreen<ConsoleMenu> {
         11,
         List.of("Rede", "Estoque", "Histórico").get(page) + "  " + (page + 1) + "/3");
     if (page == 0) {
-      txt(g, s(27) + " • " + s(31), 11, 49, 160, MINT);
+      txt(g, s(27) + " • " + s(28), 11, 49, 160, MINT);
       txt(g, s(29) + " • " + s(30), 11, 60, 158, TEXT);
       btn(g, 11, 72, 49, 14, s(32));
       btn(g, 62, 72, 49, 13, "Peso " + s(31));
@@ -172,7 +189,7 @@ final class ConsoleScreen extends AbstractContainerScreen<ConsoleMenu> {
       btn(g, 155, 82, 14, 22, "+");
       btn(g, 11, 99, 158, 23, "Limpar seleção (" + s(36) + ")");
     } else {
-      txt(g, "Itens e energia • feitos / gastos", 11, 49, 160, MINT);
+      txt(g, "Itens e energia • saldo bruto", 11, 49, 160, MINT);
       txt(g, "1 h    " + s(38), 11, 62, 160, TEXT);
       txt(g, "        " + s(39), 11, 72, 160, MUTE);
       txt(g, "24 h  " + s(40), 11, 83, 160, TEXT);

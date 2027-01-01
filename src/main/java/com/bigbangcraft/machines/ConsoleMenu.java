@@ -375,6 +375,31 @@ final class ConsoleMenu extends AbstractContainerMenu {
         rows.add(v[2] + " / " + v[3]);
       }
     }
+    if (kind.worker() && n.control == null) {
+      Book.Recipe view = rec;
+      if (view == null)
+        for (int i = 0; i < list.size(); i++) {
+          var r = list.get(i);
+          if (n.recipe.equals(r.key() + "#" + i)) {
+            view = r;
+            break;
+          }
+        }
+      rows.add(
+          ""
+              + (view != null
+                  ? view.ticks()
+                  : kind == Kind.PUMP ? 40 : kind == Kind.IRRIGATOR ? 100 : 0));
+      rows.add(n.takesWater() || kind == Kind.PUMP ? "1" : "0");
+      rows.add(view == null ? "" : view.key());
+      rows.add(view == null ? "0" : "" + view.count());
+      rows.add(view == null ? "0" : "" + view.water());
+      if (view != null)
+        for (var e : view.inputs().entrySet()) {
+          rows.add("" + e.getValue());
+          rows.add(Parts.id(e.getKey()));
+        }
+    }
     return String.join("\n", rows);
   }
 

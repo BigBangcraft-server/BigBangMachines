@@ -106,7 +106,11 @@ final class Rules {
     for (Kind k : Kind.values()) {
       String p = "machines." + k.id + ".";
       List<String> types = c.getOrElse(p + "types", k.types);
-      if (k.worker() && types.isEmpty()) throw new IllegalArgumentException(p + "types");
+      if (k.worker()
+          && (types.isEmpty()
+              || types.size() > 18
+              || types.stream().anyMatch(t -> !t.matches("[a-z_]{1,32}"))))
+        throw new IllegalArgumentException(p + "types");
       String tier =
           c.getOrElse(p + "tier", k.hours == 8 ? "light" : k.hours == 2 ? "heavy" : "normal");
       if (!List.of("light", "normal", "heavy").contains(tier))
@@ -119,6 +123,8 @@ final class Rules {
               1,
               604800);
       int power = read(c, p + "power", Math.abs(k.power), k.power == 0 ? 0 : 1, 10000);
+      if (k.power < 0 && power > buffer)
+        throw new IllegalArgumentException("Potência maior que a reserva em " + k.id);
       List<Fuel> fuels = new ArrayList<>();
       if (k.generator()) {
         for (String line : c.<List<String>>get(p + "fuels")) {
