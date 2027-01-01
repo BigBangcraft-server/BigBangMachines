@@ -491,6 +491,7 @@ public class FactoryTests implements FabricGameTest {
       Workers.instance.release(n);
       h.setBlock(1, 2, 1, Blocks.AIR);
     }
+    catalogue();
     System.out.println("BBM QA recipes=" + tested);
     h.succeed();
   }
@@ -535,5 +536,112 @@ public class FactoryTests implements FabricGameTest {
               "Bomba repõe a água do gerador");
           h.succeed();
         });
+  }
+
+  private static void catalogue() {
+    var doc = new StringBuilder("# Catálogo industrial\n\n");
+    doc.append(
+        "Gerado pelo GameTest a partir das regras padrão do servidor. Tempos em ticks de trabalho"
+            + " antes dos bônus. Um balde contém 1.000 mB. A potência em E/t indica a produção dos"
+            + " geradores ou o consumo das outras máquinas.\n\n");
+    for (var k : Kind.values()) {
+      if (!k.worker()) continue;
+      var spec = Rules.of(k);
+      doc.append("## ").append(k.title).append(" · `").append(k.id).append("`\n\n");
+      doc.append(String.join(" ou ", spec.types()))
+          .append(" · ")
+          .append(spec.seconds() / 3600)
+          .append(" h · ")
+          .append(spec.power())
+          .append(" E/t\n\n");
+      if (k.generator()) {
+        doc.append("| Recurso | Quantidade | Duração | Potência |\n|---|---:|---:|---:|\n");
+        for (var f : spec.fuels())
+          doc.append("| ")
+              .append(f.item() == null ? "Água (mB)" : Parts.id(f.item()))
+              .append(" | ")
+              .append(f.units())
+              .append(" | ")
+              .append(f.ticks())
+              .append(" | ")
+              .append(f.powerPercent())
+              .append("% |\n");
+      } else if (k.processor()) {
+        doc.append("| Entrada | Água em mB | Saída | Ticks |\n|---|---:|---|---:|\n");
+        for (var r : Rules.current.book.table.get(k)) {
+          var inputs =
+              r.inputs().entrySet().stream()
+                  .map(e -> e.getValue() + " × " + Parts.id(e.getKey()))
+                  .sorted()
+                  .toList();
+          doc.append("| ")
+              .append(inputs.isEmpty() ? "Só água" : String.join(", ", inputs))
+              .append(" | ")
+              .append(r.water())
+              .append(" | ")
+              .append(r.count())
+              .append(" × ")
+              .append(r.key())
+              .append(" | ")
+              .append(r.ticks())
+              .append(" |\n");
+        }
+      } else if (k == PUMP)
+        doc.append("Capta 1.000 mB a cada 40 ticks sobre quatro fontes em 2 × 2.\n");
+      else if (k == IRRIGATOR)
+        doc.append(
+            "Gasta 100 mB por estágio de cultivo a cada 100 ticks, em 7 × 7 no nível da"
+                + " máquina.\n");
+      else doc.append("Consulte o [guia de operação](GUIA.md).\n");
+      doc.append("\n");
+    }
+    try {
+      java.nio.file.Files.writeString(java.nio.file.Path.of("RECEITAS.md"), doc);
+    } catch (java.io.IOException ex) {
+      throw new java.io.UncheckedIOException(ex);
+    }
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE)
+  public void stockLoss(GameTestHelper h) {
+    var c = add(h, CONTROLLER, 1, 1).control;
+    var store = add(h, CHEST, 2, 1);
+    var n = add(h, CRUSHER, 3, 1);
+    var other = add(h, PRESS, 4, 1);
+    c.online = true;
+    c.stores = List.of(store.pos());
+    n.controlled = true;
+    n.min = 8;
+    n.max = 32;
+    n.target = "minecraft:iron_ingot";
+    n.watched = new long[] {store.pos().asLong()};
+    store.inventory.setItem(0, new ItemStack(Items.IRON_INGOT, 20));
+    n.refilling = true;
+    c.evaluate(n);
+    h.assertTrue(!n.paused, "Reposição iniciada");
+    c.stores = List.of();
+    c.evaluate(n);
+    c.evaluate(other);
+    h.assertTrue(n.paused && n.refilling && !other.paused, "Perda seletiva do estoque");
+    c.stores = List.of(store.pos());
+    c.evaluate(n);
+    h.assertTrue(!n.paused, "Retomada da decisão anterior");
+    h.succeed();
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE)
+  public void window(GameTestHelper h) {
+    Progress history = new Progress();
+    history.count(2000, 0, 10);
+    history.count(2059, 0, 1);
+    history.count(2060, 0, 4);
+    var copy = new Progress();
+    copy.load(history.save());
+    h.assertTrue(
+        copy.totals(2060, 60)[0] == 5
+            && copy.totals(2060, 1440)[0] == 15
+            && copy.totals(3440, 1440)[0] == 5,
+        "Janelas móveis");
+    h.succeed();
   }
 }
