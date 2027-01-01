@@ -54,18 +54,32 @@ def prepare():
         args += ['-Dfabric-api.gametest','-Dfabric-api.gametest.report-file='+str(lab/'report.xml'),
                  '-cp',os.pathsep.join(map(str,cp)),'net.fabricmc.loader.impl.launch.knot.KnotServer','nogui']
         return args
-    raise RuntimeError('Cliente requer cenário visual')
+    profile=json.loads((install/'versions/1.21.1/1.21.1.json').read_text())
+    for lib in profile['libraries']:
+        if 'rules' in lib and 'linux' not in lib['name']:
+            continue
+        path=install/'libraries'/lib['downloads']['artifact']['path']
+        if path.is_file():cp.append(path)
+    cp.append(install/'versions/1.21.1/1.21.1.jar')
+    (lab/'options.txt').write_text('version:3955\nlang:pt_br\nrenderDistance:5\nsimulationDistance:5\nmaxFps:40\nguiScale:3\nshowAutosaveIndicator:false\nrenderClouds:false\nattackIndicator:0\nenableVsync:false\ntutorialStep:none\nonboardAccessibility:false\nskipMultiplayerWarning:true\n')
+    return ['xvfb-run','-a','-s','-screen 0 1600x1000x24',*args,'-Dbbm.qa=true','-cp',os.pathsep.join(map(str,cp)),'net.fabricmc.loader.impl.launch.knot.KnotClient',
+        '--gameDir',str(lab),'--assetsDir',str(install/'assets'),'--assetIndex','17','--version','1.21.1',
+        '--username','FabricaQA','--accessToken','0','--userType','legacy','--width','1440','--height','900']
 try:
     cmd=prepare()
-    with subprocess.Popen(cmd,cwd=lab,start_new_session=True) as child:
-        try:
-            status=child.wait(timeout=1200)
-        finally:
-            if child.poll() is None:
-                os.killpg(child.pid, signal.SIGTERM)
-                child.wait(timeout=30)
+    for boot in range(2 if mode=="client" else 1):
+        with subprocess.Popen(cmd,cwd=lab,start_new_session=True) as child:
+            try:
+                status=child.wait(timeout=320 if mode=="client" else 450)
+            finally:
+                if child.poll() is None:
+                    os.killpg(child.pid, signal.SIGTERM)
+                    child.wait(timeout=30)
+        if status or mode=="client" and not (lab/"first.ok").is_file():break
     if mode=='gametest' and not (lab/'report.xml').is_file():
         print('Relatório de GameTest ausente')
+        status=status or 1
+    if mode=="client" and not (lab/"qa.ok").is_file():
         status=status or 1
     sys.exit(status)
 finally:
