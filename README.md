@@ -14,6 +14,8 @@ Mod industrial do BigMonCraft para Fabric 1.21.1. Um treinador deposita um Poké
 - [Custódia, transporte e recuperação](docs/CUSTODIA.md)
 - [Validação e evidências](docs/VALIDACAO.md)
 - [Plano original e decisões](docs/PLANO.md)
+- [Retomada do desenvolvimento e mapa do código](docs/RETOMADA.md)
+- [Plano de evolução e critérios de homologação](docs/EVOLUCAO.md)
 
 ## Compilar
 
