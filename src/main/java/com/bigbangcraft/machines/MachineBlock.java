@@ -68,6 +68,7 @@ class MachineBlock extends Block implements EntityBlock {
   protected void onRemove(BlockState s, Level l, BlockPos p, BlockState next, boolean moving) {
     if (!s.is(next.getBlock())
         && l instanceof ServerLevel
+        && Workers.instance != null
         && l.getBlockEntity(p) instanceof Plant n) Workers.instance.release(n);
     super.onRemove(s, l, p, next, moving);
   }
@@ -170,6 +171,7 @@ class MachineBlock extends Block implements EntityBlock {
 
   static final class Pipe extends MachineBlock {
     static final Map<Direction, BooleanProperty> SIDES = PipeBlock.PROPERTY_BY_DIRECTION;
+    private static final Map<BlockState, VoxelShape> SHAPES = new IdentityHashMap<>();
     static final VoxelShape CORE = box(4, 4, 4, 12, 12, 12);
 
     Pipe(Kind k) {
@@ -177,6 +179,8 @@ class MachineBlock extends Block implements EntityBlock {
       var state = defaultBlockState();
       for (var side : SIDES.values()) state = state.setValue(side, false);
       registerDefaultState(state);
+      for (BlockState variant : getStateDefinition().getPossibleStates())
+        SHAPES.put(variant, shape(variant));
     }
 
     @Override
@@ -212,6 +216,10 @@ class MachineBlock extends Block implements EntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState s, BlockGetter w, BlockPos p, CollisionContext c) {
+      return SHAPES.getOrDefault(s, CORE);
+    }
+
+    static VoxelShape shape(BlockState s) {
       var shape = CORE;
       for (Direction d : Direction.values())
         if (s.getValue(SIDES.get(d))) {

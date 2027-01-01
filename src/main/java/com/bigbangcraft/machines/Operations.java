@@ -30,6 +30,8 @@ final class Operations {
     if (!n.enabled) return idle("Desligada");
     if (n.paused) return false;
     if (job == null) return idle(n.worker == null ? "Sem operador" : "Verificando acesso");
+    if (Access.check(n.world(), n.pos(), job.owner, false) != Access.Decision.ALLOW)
+      return idle("Acesso suspenso");
     if (job.stamina <= 0) return idle("Precisa de alimento");
     if (!job.compatible()) return idle("Tipo incompatível");
     return true;

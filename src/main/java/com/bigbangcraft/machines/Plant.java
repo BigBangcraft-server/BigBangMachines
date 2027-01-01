@@ -26,7 +26,7 @@ public final class Plant extends BlockEntity {
   long fuel;
   int fuelFactor = 100;
   String filter = "";
-  boolean enabled = true, active, controlled, refilling = true, paused, oversize;
+  boolean packed, enabled = true, active, controlled, refilling = true, paused, oversize;
   int min, max;
   String target = "";
   long[] watched = new long[0];
@@ -92,8 +92,7 @@ public final class Plant extends BlockEntity {
 
   boolean accepts(ItemStack stack) {
     if (stack.isEmpty()) return false;
-    if (kind == CHEST)
-      return !(stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof MachineBlock);
+    if (kind == CHEST) return true;
     return stack.getComponentsPatch().isEmpty()
         && Rules.current.book.valid.get(kind).contains(stack.getItem());
   }
