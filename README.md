@@ -1,10 +1,12 @@
 # BigBangMachines
 
+BigBangMachines is a Cobblemon factory mod for Minecraft 1.21.1 on Fabric. Install it on both client and server with Java 21, Fabric API, Fabric Language Kotlin, Cobblemon 1.8.4, FTB Chunks and FTB Teams. The interface and guides are in Brazilian Portuguese.
+
 Mod industrial do BigMonCraft para Fabric 1.21.1. Um treinador deposita um Pokémon, alimenta o parceiro e monta linhas de produção com geradores, cabos, tubulações e controle de estoque.
 
 ![Linha térmica com triturador e controlador](docs/imagens/linha.png)
 
-**Versão de desenvolvimento 0.1.0-dev.** Usar o mesmo JAR no servidor e no cliente. A configuração fica no servidor. O projeto ainda não foi implantado na rede.
+**Beta 0.1.0-dev.** A [página no CurseForge](https://www.curseforge.com/minecraft/mc-mods/bigbangmachines) fica disponível após aprovação da moderação. Usar o mesmo JAR no servidor e no cliente. A configuração fica no servidor. O projeto ainda não foi implantado na rede.
 
 - [Primeira fábrica e controles](docs/GUIA.md)
 - [Catálogo de máquinas, combustíveis e receitas](docs/RECEITAS.md)
