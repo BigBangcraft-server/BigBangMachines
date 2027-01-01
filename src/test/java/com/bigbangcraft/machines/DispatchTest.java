@@ -55,4 +55,15 @@ class DispatchTest {
     assertEquals(1, Dispatch.fatigue(288000, 50, 100, 144000));
     assertEquals(0.25, Dispatch.fatigue(144000, 25, 100, 144000));
   }
+
+  @Test
+  void singleItemShares() {
+    int[] total = new int[3];
+    for (int i = 0; i < 60; i++) {
+      var grants =
+          Dispatch.allocate(1, new int[] {10, 10, 10}, new int[] {3, 2, 1}, WEIGHTED, false, i);
+      for (int j = 0; j < 3; j++) total[j] += grants[j];
+    }
+    assertArrayEquals(new int[] {30, 20, 10}, total);
+  }
 }

@@ -26,8 +26,7 @@ final class Grid {
 
   static void add(ServerLevel w, Plant p) {
     var g = ALL.computeIfAbsent(w, Grid::new);
-    g.loaded.put(p.pos(), p);
-    g.queue.add(p.pos());
+    g.track(p);
     if (Workers.instance != null) Workers.instance.attached(p);
   }
 
@@ -67,7 +66,12 @@ final class Grid {
         && Access.sameZone(world, a.pos(), b.pos());
   }
 
-  private void sweep() {
+  void track(Plant p) {
+    loaded.put(p.pos(), p);
+    queue.add(p.pos());
+  }
+
+  void sweep() {
     cycle++;
     var rules = Rules.current;
     Set<Plant> seen = new HashSet<>();
@@ -122,6 +126,8 @@ final class Grid {
       n.oversize = false;
       n.paused = n.controlled;
       n.lastGenerated = n.lastConsumed = n.lastLoad = 0;
+      if (!n.kind.worker() && !n.kind.conduit())
+        n.mark(n.enabled ? "Disponível" : "Desligada", false);
       if (n.kind.conduit()) pipes.add(n);
       else {
         units.add(n);
@@ -204,8 +210,7 @@ final class Grid {
       if (op.n.kind.generator()) op.generate(0);
       else op.process();
     if (c != null && c.online) {
-      boolean work =
-          c.members.stream().anyMatch(n -> n.active || n.lastLoad > 0 && n.priority != 2);
+      boolean work = c.members.stream().anyMatch(n -> n.active);
       if (work) Workers.instance.at(c.hub).use(Rules.current.period, 1, 1);
       c.hub.mark(work ? "Controlando" : "Monitorando", work);
     }
@@ -234,7 +239,7 @@ final class Grid {
     }
 
     int room(ItemStack stack) {
-      if (!in) return 0;
+      if (!in || node != null && !node.enabled) return 0;
       if (node != null && !node.accepts(stack)) return 0;
       if (!store() && (!node.enabled || node.paused)) return 0;
       int count = 0;
@@ -304,15 +309,18 @@ final class Grid {
       int left = Rules.current.itemRate;
       var ends = new ArrayList<>(ports.values());
       if (ends.size() < 2) return;
-      Collections.rotate(ends, cycle);
-      for (Port src : ends) {
-        if (!src.out) continue;
+      ends.sort(Comparator.comparing(p -> p.pos));
+      int attempts = 32;
+      for (int index = 0; index < ends.size() && left > 0; index++) {
+        Port src = ends.get(Math.floorMod(index + cycle, ends.size()));
+        if (!src.out || src.node != null && !src.node.enabled) continue;
         int size = src.store() ? src.inv.getContainerSize() : 2;
         for (int idx = 0; idx < size && left > 0; idx++) {
           int slot = src.store() ? Math.floorMod(cycle + idx, size) : idx + 4;
           var stack = src.inv.getItem(slot);
           if (stack.isEmpty() || !filters.isEmpty() && !filters.contains(Parts.id(stack.getItem())))
             continue;
+          if (--attempts < 0) return;
           // Serve industrial inputs first, never pump between two auto stores.
           for (int pass = 0;
               pass < (src.store() && src.in ? 1 : 2) && left > 0 && !stack.isEmpty();
@@ -345,7 +353,11 @@ final class Grid {
       for (int pass = 0; pass < 2; pass++)
         for (Port src : ends) {
           Plant a = src.node;
-          if (!src.out || a == null || a.water <= 0 || a.kind != PUMP && a.kind != TANK) continue;
+          if (!src.out
+              || a == null
+              || !a.enabled
+              || a.water <= 0
+              || a.kind != PUMP && a.kind != TANK) continue;
           boolean buffer = pass == 1;
           if (buffer && a.kind == TANK) continue;
           int[] share =
@@ -384,7 +396,7 @@ final class Grid {
       int supply = 0, stored = 0;
       for (Port p : ports.values()) {
         Plant n = p.node;
-        if (n == null) continue;
+        if (n == null || !n.enabled) continue;
         var op = ops.get(n);
         if (n.kind == BATTERY) {
           batteries.add(p);

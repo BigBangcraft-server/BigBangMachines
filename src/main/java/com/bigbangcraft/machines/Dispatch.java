@@ -26,24 +26,15 @@ public final class Dispatch {
             sum += weight(limits[i], ranks[i], mode, byPower);
         if (sum == 0) break;
         int budget = available;
-        for (int i = 0; i < n; i++)
-          if (out[i] < limits[i] && (tier == 0 || tier == ranks[i])) {
-            int part =
-                (int)
-                    Math.min(
-                        limits[i] - out[i],
-                        budget * weight(limits[i], ranks[i], mode, byPower) / sum);
-            out[i] += part;
-            available -= part;
-          }
-        if (available == budget) {
-          for (int j = 0; j < n && available > 0; j++) {
-            int i = (Math.floorMod(cursor, n) + j) % n;
-            if (out[i] < limits[i] && (tier == 0 || tier == ranks[i])) {
-              out[i]++;
-              available--;
-            }
-          }
+        // Rotate the fractional boundary, including on single-item transfers.
+        long carry = Math.floorMod(byPower ? cursor * 104729L : cursor, sum);
+        for (int i = 0; i < n; i++) {
+          if (out[i] >= limits[i] || tier != 0 && tier != ranks[i]) continue;
+          long quota = budget * weight(limits[i], ranks[i], mode, byPower) + carry;
+          carry = quota % sum;
+          int part = (int) Math.min(limits[i] - out[i], quota / sum);
+          out[i] += part;
+          available -= part;
         }
       }
     }

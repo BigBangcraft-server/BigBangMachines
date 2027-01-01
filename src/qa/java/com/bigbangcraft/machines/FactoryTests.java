@@ -275,4 +275,173 @@ public class FactoryTests implements FabricGameTest {
               });
         });
   }
+
+  @GameTest(template = EMPTY_STRUCTURE, batch = "ftb", timeoutTicks = 160)
+  public void claims(GameTestHelper h) {
+    var employee = h.makeMockServerPlayerInLevel();
+    var owner = h.makeMockServerPlayerInLevel();
+    var n = add(h, CRUSHER, 1, 1);
+    assign(h, employee, n, "geodude");
+    var id = n.worker;
+    var w = n.world();
+    var a = n.pos();
+    var manager = dev.ftb.mods.ftbchunks.api.FTBChunksAPI.api().getManager();
+    var data = manager.getOrCreateData(owner);
+    var key =
+        new dev.ftb.mods.ftblibrary.math.ChunkDimPos(w.dimension(), a.getX() >> 4, a.getZ() >> 4);
+    data.getTeam()
+        .setProperty(
+            dev.ftb.mods.ftbchunks.api.FTBChunksProperties.BLOCK_INTERACT_MODE,
+            dev.ftb.mods.ftbteams.api.property.PrivacyMode.PRIVATE);
+    data.setExtraClaimChunks(4);
+    var result = data.claim(owner.createCommandSourceStack(), key, false);
+    h.assertTrue(result.isSuccess(), "Claim de teste " + result);
+    h.assertTrue(!Access.can(employee, n) && Access.can(owner, n), "Acesso pela equipe");
+    h.runAfterDelay(
+        60,
+        () -> {
+          h.assertTrue(
+              n.worker == null && Cobblemon.INSTANCE.getStorage().getPC(employee).get(id) != null,
+              "Revogação automática");
+          data.unclaim(owner.createCommandSourceStack(), key, false);
+          h.assertTrue(Access.can(employee, n), "Área livre");
+          h.succeed();
+        });
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE, batch = "safety")
+  public void blastAndBreak(GameTestHelper h) {
+    var p = h.makeMockServerPlayerInLevel();
+    p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+    var n = add(h, FURNACE, 3, 3);
+    var w = n.world();
+    var q = n.pos();
+    assign(h, p, n, "charmander");
+    var id = n.worker;
+    n.inventory.setItem(0, new ItemStack(Items.RAW_GOLD, 5));
+    n.elapsed = 200;
+    w.explode(
+        null,
+        q.getX() + .5,
+        q.getY() + .6,
+        q.getZ() + .5,
+        1.2f,
+        net.minecraft.world.level.Level.ExplosionInteraction.TNT);
+    h.assertTrue(
+        w.getBlockEntity(q) == n && id.equals(n.worker) && n.stack(0).getCount() == 5, "Explosão");
+    p.setItemInHand(
+        net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+    h.assertTrue(p.gameMode.destroyBlock(q), "Quebra");
+    var drops =
+        w.getEntitiesOfClass(
+            net.minecraft.world.entity.item.ItemEntity.class,
+            new net.minecraft.world.phys.AABB(q).inflate(1));
+    h.assertTrue(
+        drops.size() == 1 && Cobblemon.INSTANCE.getStorage().getPC(p).get(id) != null,
+        "Somente um item • " + drops.size());
+    var it = drops.getFirst().getItem();
+    var next = add(h, FURNACE, 4, 3);
+    h.assertTrue(
+        Shipments.of(w).restore(next, it)
+            && next.worker == null
+            && next.elapsed == 200
+            && next.stack(0).getCount() == 5,
+        "Retomada única");
+    h.succeed();
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE)
+  public void filters(GameTestHelper h) {
+    var store = add(h, CHEST, 1, 1);
+    var pipe = add(h, FILTER, 2, 1);
+    var a = add(h, CRUSHER, 3, 1);
+    store.inventory.setItem(0, new ItemStack(Items.RAW_IRON, 8));
+    store.inventory.setItem(1, new ItemStack(Items.RAW_GOLD, 8));
+    pipe.portModes[Direction.WEST.ordinal()] = 2;
+    pipe.filter = "minecraft:raw_gold";
+    h.runAfterDelay(
+        25,
+        () -> {
+          h.assertTrue(a.stack(0).is(Items.RAW_GOLD) && store.stack(0).getCount() == 8, "Filtro");
+          pipe.portModes[Direction.WEST.ordinal()] = 4;
+          pipe.filter = "";
+          h.runAfterDelay(
+              20,
+              () -> {
+                h.assertTrue(store.stack(0).getCount() == 8, "Face desativada");
+                h.succeed();
+              });
+        });
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE)
+  public void idleAndPower(GameTestHelper h) {
+    var p = h.makeMockServerPlayerInLevel();
+    var a = add(h, HYDRAULIC, 1, 1);
+    var b = add(h, BATTERY, 3, 1);
+    add(h, CABLE, 2, 1);
+    assign(h, p, a, "squirtle");
+    a.water = 1000;
+    b.energy = b.capacity() - 60;
+    var job = Workers.instance.at(a);
+    var rate = new Operations(a);
+    rate.prepare();
+    h.runAfterDelay(
+        30,
+        () -> {
+          h.assertTrue(
+              b.energy == b.capacity() && a.water == 0 && a.fuel == rate.charge() - 60,
+              "Potência parcial");
+          double expected =
+              1 - Dispatch.fatigue(Rules.current.period, 60, rate.rated, job.endurance());
+          h.assertTrue(Math.abs(job.stamina - expected) < 1e-9, "Desgaste proporcional");
+          h.succeed();
+        });
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE)
+  public void stopped(GameTestHelper h) {
+    var p = h.makeMockServerPlayerInLevel();
+    var a = add(h, CRUSHER, 1, 1);
+    assign(h, p, a, "geodude");
+    a.energy = 1000;
+    var job = Workers.instance.at(a);
+    job.stamina = 0;
+    a.inventory.setItem(0, new ItemStack(Items.RAW_COPPER, 2));
+    a.inventory.setItem(4, new ItemStack(Items.STONE, 64));
+    a.inventory.setItem(5, new ItemStack(Items.STONE, 64));
+    h.runAfterDelay(
+        20,
+        () -> {
+          h.assertTrue(
+              a.status.contains("alimento") && job.stamina == 0 && a.energy == 1000, "Exausto");
+          Workers.instance.feed(a, p, new ItemStack(Parts.part("feed")));
+          h.runAfterDelay(
+              20,
+              () -> {
+                h.assertTrue(
+                    a.status.contains("cheia") && job.stamina == .25 && a.energy == 1000,
+                    "Bloqueado");
+                h.succeed();
+              });
+        });
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE, batch = "performance")
+  public void scale(GameTestHelper h) {
+    var grid = new Grid(h.getLevel());
+    var nodes = new LinkedHashSet<Plant>();
+    for (int x = 0; x < 8; x++)
+      for (int z = 0; z < 8; z++) {
+        var n = add(h, (z % 2 == 0 ? CABLE : BATTERY), x, z);
+        nodes.add(n);
+        grid.track(n);
+      }
+    for (int i = 0; i < 20; i++) grid.sweep();
+    long start = System.nanoTime();
+    for (int i = 0; i < 200; i++) grid.sweep();
+    System.out.println("BBM QA 64 nodes x 200 cycles ns=" + (System.nanoTime() - start));
+    h.assertTrue(nodes.stream().allMatch(n -> n.energy == 0), "Energia fantasma");
+    h.succeed();
+  }
 }

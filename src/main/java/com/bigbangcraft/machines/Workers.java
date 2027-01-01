@@ -33,7 +33,7 @@ final class Workers {
   private static final String ENDURANCE = "BigBangMachinesStamina";
   private static final org.slf4j.Logger LOG = LoggerFactory.getLogger("BigBangMachines/Custody");
   private final Map<UUID, Job> jobs = new HashMap<>();
-  private final Deque<UUID> checks = new ArrayDeque<>();
+  private final LinkedHashSet<UUID> checks = new LinkedHashSet<>();
   private final MinecraftServer server;
   private final Path directory;
   private final Set<UUID> busy = new HashSet<>();
@@ -181,6 +181,12 @@ final class Workers {
     for (Job job : jobs.values()) if (job.dirty) checkpoint(job, job.phase);
   }
 
+  // An authoritative party entry can supersede a stale receipt after a trade.
+  private boolean reserved(UUID id) {
+    Job old = jobs.get(id);
+    return old != null && old.phase != Phase.REVIEW && old.phase != Phase.DELIVERING;
+  }
+
   boolean assign(Plant node, ServerPlayer player, int slot) {
     if (!server.isSameThread()
         || node.worker != null
@@ -198,7 +204,7 @@ final class Workers {
         || mon.isBattleClone()
         || !(mon.getState() instanceof InactivePokemonState)
         || mon.getEntity() != null
-        || jobs.containsKey(mon.getUuid())
+        || reserved(mon.getUuid())
         || stores.getPC(player).get(mon.getUuid()) != null) return false;
     Job job = new Job(player.getUUID(), node.world().dimension(), node.pos(), node.kind, mon);
     if (!job.compatible() || !busy.add(job.id)) return false;
@@ -278,7 +284,7 @@ final class Workers {
       Job j = jobs.get(id);
       if (j == null) continue;
       review(j);
-      if (jobs.containsKey(id)) checks.addLast(id);
+      if (jobs.containsKey(id) && j.phase != Phase.REVIEW) checks.addLast(id);
     }
   }
 
