@@ -1,9 +1,25 @@
 # BigBangMachines
 
-Indústria e parceiros Pokémon para o BigMonCraft. Projeto em desenvolvimento para Fabric 1.21.1, Java 21, cliente e servidor. Sem instalação em produção.
+Mod industrial do BigMonCraft para Fabric 1.21.1. Um treinador deposita um Pokémon, alimenta o parceiro e monta linhas de produção com geradores, cabos, tubulações e controle de estoque.
 
-O [plano](docs/PLANO.md) descreve o escopo. As regras de materiais e de posse são validadas no servidor.
+![Linha térmica com triturador e controlador](docs/imagens/linha.png)
 
-## Ambiente
+**Versão de desenvolvimento 0.1.0-dev.** Usar o mesmo JAR no servidor e no cliente. A configuração fica no servidor. O projeto ainda não foi implantado na rede.
 
-Aponte `BBM_MODS` para uma pasta com os JARs do pack indicados em [build.gradle](build.gradle). As dependências do pack não são redistribuídas neste repositório. Use `./gradlew --no-daemon build` para compilar e executar os testes unitários.
+- [Primeira fábrica e controles](docs/GUIA.md)
+- [Catálogo de máquinas, combustíveis e receitas](docs/RECEITAS.md)
+- [Instalação e operação](docs/SERVIDOR.md)
+- [Custódia, transporte e recuperação](docs/CUSTODIA.md)
+- [Validação e evidências](docs/VALIDACAO.md)
+- [Plano original e decisões](docs/PLANO.md)
+
+## Compilar
+
+Requer Java 21. Aponte `BBM_MODS` para uma pasta com os JARs indicados em [build.gradle](build.gradle). As dependências do pack não são redistribuídas aqui.
+
+```sh
+export BBM_MODS=/caminho/para/mods
+./gradlew --no-daemon build
+```
+
+O artefato remapeado sai em `build/libs`. Os cenários de QA são compilados separadamente. Os modelos, ícones e receitas de bancada já estão versionados. Para regenerá-los, execute `python3 tools/art.py` com Pillow instalado na raiz do projeto.
